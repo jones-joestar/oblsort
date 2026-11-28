@@ -85,7 +85,11 @@ void ecall_sort_perf() {
     }
     if constexpr (ALGO != STDSORT) {
       writer->flush();
+      // reset the external read/write counters for the start of the algo
+      EM::Backend::g_DefaultBackend->bytesRead = 0;
+      EM::Backend::g_DefaultBackend->bytesWritten = 0;
     }
+
     uint64_t currTime;
     ocall_measure_time(&currTime);
     if constexpr (ALGO == KWAYBUTTERFLYOSORT) {
@@ -115,10 +119,12 @@ void ecall_sort_perf() {
     uint64_t currTime2;
     ocall_measure_time(&currTime2);
     uint64_t timediff = currTime2 - currTime;
-    printf("%llu\t%u\t%llu.%09llu\n", static_cast<unsigned long long>(size),
+    printf("%llu\t%u\t%llu.%09llu\t%llu\t%llu\n", static_cast<unsigned long long>(size),
            static_cast<unsigned>(ELEMENT_SIZE),
            static_cast<unsigned long long>(timediff / 1'000'000'000),
-           static_cast<unsigned long long>(timediff % 1'000'000'000));
+           static_cast<unsigned long long>(timediff % 1'000'000'000),
+           static_cast<unsigned long long>(EM::Backend::g_DefaultBackend->bytesRead.load()),
+           static_cast<unsigned long long>(EM::Backend::g_DefaultBackend->bytesWritten.load()));
   }
 }
 

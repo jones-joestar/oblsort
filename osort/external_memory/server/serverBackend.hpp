@@ -2,6 +2,7 @@
 #include <cinttypes>
 #include <cstring>
 #include <vector>
+#include <atomic>
 
 #include "common/lrucache.hpp"
 #include "common/tracing/tracer.hpp"
@@ -47,6 +48,9 @@ struct ServerBackend : EM::LargeBlockAllocator {
 
 struct MemServerBackend : ServerBackend {
   uint8_t* data;
+  // counters for bytes written to and read from outside the enclave
+  std::atomic<uint64_t> bytesRead = 0;
+  std::atomic<uint64_t> bytesWritten = 0;
 #ifndef ENCLAVE_MODE
   void ocall_InitServer(uint8_t** data_ptr, uint64_t pageSize,
                         uint64_t numPage) {
@@ -72,12 +76,14 @@ struct MemServerBackend : ServerBackend {
   ~MemServerBackend() { ocall_DeleteServer(); }
 
   void Read(uint64_t offset, uint64_t sz, uint8_t* to) {
+    bytesRead += sz;
     for (int r = 0; r < IO_ROUND; ++r) {
       ocall_Read(offset, sz, to);
     }
   }
 
   void Write(uint64_t offset, uint64_t sz, const uint8_t* from) {
+    bytesWritten += sz;
     for (int r = 0; r < IO_ROUND; ++r) {
       ocall_Write(offset, sz, from);
     }
@@ -154,6 +160,9 @@ struct MemServerBackend : ServerBackend {
     for (size_t i = 0; i < chunkNum; ++i) {
       totalSize += sizes[i];
     }
+
+    bytesRead += totalSize;
+
     for (int r = 0; r < IO_ROUND; ++r) {
       ocall_Read_Batch(offsets, sizes, tmp, chunkNum, totalSize);
     }
@@ -206,6 +215,9 @@ struct MemServerBackend : ServerBackend {
     for (size_t i = 0; i < chunkNum; ++i) {
       totalSize += sizes[i];
     }
+
+    bytesWritten += totalSize;
+
     for (int r = 0; r < IO_ROUND; ++r) {
       ocall_Write_Batch(offsets, sizes, tmp, chunkNum, totalSize);
     }
