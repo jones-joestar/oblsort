@@ -27,7 +27,9 @@ enum SortMethod {
   UNOPTBITONICSORT,               // unoptimized bitonic sort
   EXTMERGESORT,                   // external memory merge sort
   OTHER,                          // other algorithms
-  STDSORT                         // std::sort
+  STDSORT,                        // std::sort
+  MPFLEXWAYOSORT,                 // parallelized flexway o-sort
+  MPFLEXWAYOSHUFFLE               // parallelized flexway o-shuffle
 };
 
 enum PartitionMethod {

@@ -20,10 +20,10 @@ namespace EM::Algorithm {
 /// @param heapSize the size of available memory in bytes
 template <class Iterator>
 void KWayButterflySort(Iterator begin, Iterator end, uint32_t inAuth = 0,
-                       uint64_t heapSize = DEFAULT_HEAP_SIZE);
+                       uint64_t heapSize = DEFAULT_HEAP_SIZE, bool parallel = false);
 template <typename Vec>
 void KWayButterflySort(Vec& vec, uint32_t inAuth = 0,
-                       uint64_t heapSize = DEFAULT_HEAP_SIZE);
+                       uint64_t heapSize = DEFAULT_HEAP_SIZE, bool parallel = false);
 
 /// @brief KWayButterflyShuffling is an oblivious external memory shuffling
 /// algorithm (i.e., random permutation).
@@ -37,10 +37,10 @@ void KWayButterflySort(Vec& vec, uint32_t inAuth = 0,
 /// @param heapSize the size of available memory in bytes
 template <class Iterator>
 void KWayButterflyOShuffle(Iterator begin, Iterator end, uint32_t inAuth = 0,
-                           uint64_t heapSize = DEFAULT_HEAP_SIZE);
+                           uint64_t heapSize = DEFAULT_HEAP_SIZE, bool parallel = false);
 template <typename Vec>
 void KWayButterflyOShuffle(Vec& vec, uint32_t inAuth = 0,
-                           uint64_t heapSize = DEFAULT_HEAP_SIZE);
+                           uint64_t heapSize = DEFAULT_HEAP_SIZE, bool parallel = false);
 
 /// @brief A manager class for flex-way butterfly o-sort.
 /// @tparam T the type of elements to sort
@@ -58,6 +58,8 @@ class ButterflySorter {
 
   uint64_t numBucketFit;   // number of buckets that can fit in the heap
   uint64_t numElementFit;  // number of elements that can fit in the heap
+
+  bool parallel; // whether to use multithreading
 
   KWayButterflyParams KWayParams =
       {};  // parameters for flex-way butterfly o-sort
@@ -83,19 +85,23 @@ class ButterflySorter {
   /// @param inAuth the counter of the input array for authentication
   /// @param _heapSize the heap size in bytes
   ButterflySorter(IOIterator inputBeginIt, IOIterator inputEndIt,
-                  uint32_t inAuth = 0, uint64_t _heapSize = DEFAULT_HEAP_SIZE)
+                  uint32_t inAuth = 0, uint64_t _heapSize = DEFAULT_HEAP_SIZE, bool parallel = false)
       : inputReader(inputBeginIt, inputEndIt, inAuth),
         mergeSortFirstLayer(
             task == KWAYBUTTERFLYOSORT ? inputEndIt - inputBeginIt : 0),
-        numElementFit(_heapSize / sizeof(WrappedT)) {
+        numElementFit(_heapSize / sizeof(WrappedT)),
+        parallel(parallel) {
 
     omp_set_dynamic(0);
     omp_set_num_threads(4);
 
-    #pragma omp parallel for
-    for (int i = 0; i < 10; i++) {
-      printf("%d, thread %d of %d\n", i, omp_get_thread_num(), omp_get_num_threads());
+    if (parallel) {
+      #pragma omp parallel for
+      for (int i = 0; i < 10; i++) {
+        printf("%d, thread %d of %d\n", i, omp_get_thread_num(), omp_get_num_threads());
+      }
     }
+    
 
     size_t size = inputEndIt - inputBeginIt;
     batch = new WrappedT[numElementFit];
@@ -222,6 +228,7 @@ class ButterflySorter {
         const auto cmpTag = [](const auto& a, const auto& b) {
           return a.tag < b.tag;
         };
+
         for (size_t i = 0; i < numInternalWay; ++i) {
           auto it = batchBegin + i * Z;
           Assert(it + Z <= batch + numElementFit);
@@ -296,7 +303,7 @@ class ButterflySorter {
 
 template <class Iterator>
 void KWayButterflyOShuffle(Iterator begin, Iterator end, uint32_t inAuth,
-                           uint64_t heapSize) {
+                           uint64_t heapSize, bool parallel) {
   using T = typename std::iterator_traits<Iterator>::value_type;
   size_t N = end - begin;
   if (N <= 512) {
@@ -307,13 +314,13 @@ void KWayButterflyOShuffle(Iterator begin, Iterator end, uint32_t inAuth,
     return;
   }
   ButterflySorter<Iterator, KWAYBUTTERFLYOSHUFFLE> sorter(begin, end, inAuth,
-                                                          heapSize);
+                                                          heapSize, parallel);
   sorter.sort();
 }
 
 template <class Iterator>
 void KWayButterflySort(Iterator begin, Iterator end, uint32_t inAuth,
-                       uint64_t heapSize) {
+                       uint64_t heapSize, bool parallel) {
   using T = typename std::iterator_traits<Iterator>::value_type;
   const uint64_t N = end - begin;
   if (N <= 512) {
@@ -324,7 +331,7 @@ void KWayButterflySort(Iterator begin, Iterator end, uint32_t inAuth,
     return;
   }
   ButterflySorter<Iterator, KWAYBUTTERFLYOSORT> sorter(begin, end, inAuth,
-                                                       heapSize);
+                                                       heapSize, parallel);
   sorter.sort();
   const auto& mergeRanges = sorter.getMergeSortBatchRanges();
   ExtMergeSort(begin, end, mergeRanges, inAuth + 1,
@@ -332,13 +339,13 @@ void KWayButterflySort(Iterator begin, Iterator end, uint32_t inAuth,
 }
 
 template <typename Vec>
-void KWayButterflySort(Vec& vec, uint32_t inAuth, uint64_t heapSize) {
-  KWayButterflySort(vec.begin(), vec.end(), inAuth, heapSize);
+void KWayButterflySort(Vec& vec, uint32_t inAuth, uint64_t heapSize, bool parallel) {
+  KWayButterflySort(vec.begin(), vec.end(), inAuth, heapSize, parallel);
 }
 
 template <typename Vec>
-void KWayButterflyOShuffle(Vec& vec, uint32_t inAuth, uint64_t heapSize) {
-  KWayButterflyOShuffle(vec.begin(), vec.end(), inAuth, heapSize);
+void KWayButterflyOShuffle(Vec& vec, uint32_t inAuth, uint64_t heapSize, bool parallel) {
+  KWayButterflyOShuffle(vec.begin(), vec.end(), inAuth, heapSize, parallel);
 }
 
 }  // namespace EM::Algorithm
