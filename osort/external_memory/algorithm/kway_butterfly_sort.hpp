@@ -93,15 +93,7 @@ class ButterflySorter {
         parallel(parallel) {
 
     omp_set_dynamic(0);
-    omp_set_num_threads(4);
-
-    if (parallel) {
-      #pragma omp parallel for
-      for (int i = 0; i < 10; i++) {
-        printf("%d, thread %d of %d\n", i, omp_get_thread_num(), omp_get_num_threads());
-      }
-    }
-    
+    omp_set_num_threads(8);
 
     size_t size = inputEndIt - inputBeginIt;
     batch = new WrappedT[numElementFit];
@@ -229,12 +221,17 @@ class ButterflySorter {
           return a.tag < b.tag;
         };
 
+        #pragma omp parallel for if(parallel)
         for (size_t i = 0; i < numInternalWay; ++i) {
           auto it = batchBegin + i * Z;
           Assert(it + Z <= batch + numElementFit);
           BitonicSort(it, it + Z, cmpTag);
-          // for shuffling, output directly
-          if constexpr (task == KWAYBUTTERFLYOSHUFFLE) {
+        }
+
+        // for shuffling, output directly
+        if constexpr (task == KWAYBUTTERFLYOSHUFFLE) {
+          for (size_t i = 0; i < numInternalWay; ++i) {
+            auto it = batchBegin + i * Z;
             for (auto fromIt = it; fromIt != it + Z; ++fromIt) {
               if (!fromIt->isDummy()) {
                 outputWriter.write(fromIt->getData());
@@ -242,6 +239,7 @@ class ButterflySorter {
             }
           }
         }
+
         if (task == KWAYBUTTERFLYOSORT && (intBatchIdx == batchPerEnclave - 1 ||
                                            batchIdx == batchCount - 1)) {
           // sort the batch and write to first layer of merge sort

@@ -115,9 +115,9 @@ void ecall_sort_perf() {
     } else if constexpr (ALGO == STDSORT) {
       std::sort(vStd.begin(), vStd.end());
     } else if constexpr (ALGO == MPFLEXWAYOSORT) {
-      KWayButterflyOShuffle(*vExt, 0, DEFAULT_HEAP_SIZE, true);
-    } else if constexpr (ALGO == MPFLEXWAYOSHUFFLE) {
       KWayButterflySort(*vExt, 0, DEFAULT_HEAP_SIZE, true);
+    } else if constexpr (ALGO == MPFLEXWAYOSHUFFLE) {
+      KWayButterflyOShuffle(*vExt, 0, DEFAULT_HEAP_SIZE, true);
     }
 
     uint64_t currTime2;
