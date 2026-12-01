@@ -96,13 +96,13 @@ class ButterflySorter {
     omp_set_num_threads(8);
 
     size_t size = inputEndIt - inputBeginIt;
-    batch = new WrappedT[numElementFit];
     KWayParams = bestKWayButterflyParams(size, numElementFit, sizeof(T));
     Z = KWayParams.Z;
     Assert(numElementFit > 8 * Z);
     numElementFit -=
         divRoundUp(Z * 8 * (sizeof(WrappedT) + 2), sizeof(WrappedT));
     // reserve space for 8 buckets of elements and marks
+    batch = new WrappedT[numElementFit];
     numBucketFit = numElementFit / Z;
     numTotalBucket = KWayParams.totalBucket;
     numRealPerBucket = 1 + (size - 1) / numTotalBucket;
@@ -162,15 +162,23 @@ class ButterflySorter {
         }
       }
     }
-    Iterator KWayIts[8];
-    uint8_t* marks = new uint8_t[8 * Z];
-    for (uint64_t j = 0; j < wayBucket; ++j) {
-      for (uint64_t i = 0; i < way; ++i) {
-        KWayIts[i] = begin + (i * wayBucket + j) * Z;
+
+    #pragma omp parallel if(parallel && wayBucket > 1) // only parallelize if we have multiple loop iterations
+    {
+      Iterator KWayIts[8];
+      uint8_t* marks = new uint8_t[8 * Z];
+      auto* temp = new WrappedT[way * Z]; // per thread mergesplit buffer
+      
+      #pragma omp for
+      for (uint64_t j = 0; j < wayBucket; ++j) {
+        for (uint64_t i = 0; i < way; ++i) {
+          KWayIts[i] = begin + (i * wayBucket + j) * Z;
+        }
+        MergeSplitKWay(KWayIts, way, Z, temp, marks);
       }
-      MergeSplitKWay(KWayIts, way, Z, batch + numElementFit, marks);
+      delete[] temp;
+      delete[] marks;
     }
-    delete[] marks;
   }
 
   template <class Iterator>

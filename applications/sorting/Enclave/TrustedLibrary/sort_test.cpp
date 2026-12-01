@@ -117,7 +117,7 @@ void ecall_sort_perf() {
     } else if constexpr (ALGO == MPFLEXWAYOSORT) {
       KWayButterflySort(*vExt, 0, DEFAULT_HEAP_SIZE, true);
     } else if constexpr (ALGO == MPFLEXWAYOSHUFFLE) {
-      KWayButterflyOShuffle(*vExt, 0, DEFAULT_HEAP_SIZE, true);
+      KWayButterflyOShuffle(*vExt, 0, DEFAULT_HEAP_SIZE * 1/2, true);
     }
 
     uint64_t currTime2;
