@@ -48,12 +48,13 @@ def plot(data, args):
 
     plt.xlabel("Element size (bytes)" if args.esize else "Number of elements")
     plt.ylabel("Bytes swapped" if args.swaps else "Running time (seconds)")
-    plt.title("Benchmark results")
     plt.xscale("log")
     plt.yscale("log")
     plt.grid(True, alpha=0.3)
     plt.legend()
     plt.tight_layout()
+    if args.png:
+        plt.savefig("plot.png", dpi=200)
     plt.show()
 
 
@@ -64,6 +65,7 @@ def main():
     parser.add_argument("--shuffle", action="store_true", help="Only plot shuffling algorithms")
     parser.add_argument("--sort", action="store_true", help="Only plot sorting algorithms")
     parser.add_argument("--swaps", action="store_true", help="Plot bytes swapped instead of running time")
+    parser.add_argument("--png", action="store_true", help="Save plot as png")
     args = parser.parse_args()
 
     algo_benchmarks = {} # store benchmarks for each algorithm
