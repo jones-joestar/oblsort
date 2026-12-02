@@ -89,6 +89,8 @@ void ecall_sort_perf() {
       EM::Backend::g_DefaultBackend->bytesRead = 0;
       EM::Backend::g_DefaultBackend->bytesWritten = 0;
     }
+    // leave at least 8MB (worked in practice) for threads, openmp runtime, etc.
+    size_t mp_heap_budget = std::min(DEFAULT_HEAP_SIZE, MAX_HEAP_SIZE - 8 * 1024 * 1024);
 
     uint64_t currTime;
     ocall_measure_time(&currTime);
@@ -115,20 +117,22 @@ void ecall_sort_perf() {
     } else if constexpr (ALGO == STDSORT) {
       std::sort(vStd.begin(), vStd.end());
     } else if constexpr (ALGO == MPFLEXWAYOSORT) {
-      KWayButterflySort(*vExt, 0, DEFAULT_HEAP_SIZE, true);
+      KWayButterflySort(*vExt, 0, mp_heap_budget, true);
     } else if constexpr (ALGO == MPFLEXWAYOSHUFFLE) {
-      KWayButterflyOShuffle(*vExt, 0, DEFAULT_HEAP_SIZE * 1/2, true);
+      KWayButterflyOShuffle(*vExt, 0, mp_heap_budget, true);
     }
-
     uint64_t currTime2;
     ocall_measure_time(&currTime2);
     uint64_t timediff = currTime2 - currTime;
-    printf("%llu\t%u\t%llu.%09llu\t%llu\t%llu\n", static_cast<unsigned long long>(size),
+
+    printf("%llu\t%u\t%llu.%09llu\t%llu\t%llu\t%llu\t%llu\n", static_cast<unsigned long long>(size),
            static_cast<unsigned>(ELEMENT_SIZE),
            static_cast<unsigned long long>(timediff / 1'000'000'000),
            static_cast<unsigned long long>(timediff % 1'000'000'000),
            static_cast<unsigned long long>(EM::Backend::g_DefaultBackend->bytesRead.load()),
-           static_cast<unsigned long long>(EM::Backend::g_DefaultBackend->bytesWritten.load()));
+           static_cast<unsigned long long>(EM::Backend::g_DefaultBackend->bytesWritten.load()),
+           static_cast<unsigned long long>(EM::Algorithm::last_threads),
+           static_cast<unsigned long long>(EM::Algorithm::lastZ));
   }
 }
 

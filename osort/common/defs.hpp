@@ -13,5 +13,8 @@
 #ifndef DEFAULT_HEAP_SIZE
 #define DEFAULT_HEAP_SIZE ((uint64_t)ENCLAVE_SIZE * 0xEA000UL)
 #endif
+#ifndef MAX_HEAP_SIZE
+#define MAX_HEAP_SIZE ((uint64_t){ENCLAVE_SIZE} * 1'000'000)
+#endif
 
 #define FLAMEGRAPHS_BASE_FOLDER "./quality/flamegraphs/"

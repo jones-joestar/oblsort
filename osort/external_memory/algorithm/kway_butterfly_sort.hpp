@@ -8,6 +8,8 @@
 /// This file implements the flex-way butterfly osort and oshuffle algorithms.
 
 namespace EM::Algorithm {
+size_t lastZ = 0; // last bucket size used - for tracking purposes
+size_t last_threads = 1; // last number of threads used - for tracking purposes
 
 /// @brief KWayButterflySort is an oblivious external memory sorting algorithm.
 /// The implementation incurs approximately 2.23NlogN exchanges and
@@ -93,15 +95,18 @@ class ButterflySorter {
         parallel(parallel) {
 
     omp_set_dynamic(0);
-    omp_set_num_threads(8);
-
+    
     size_t size = inputEndIt - inputBeginIt;
-    KWayParams = bestKWayButterflyParams(size, numElementFit, sizeof(T));
+    KWayParams = bestKWayButterflyParams(size, numElementFit, sizeof(WrappedT), -60, parallel ? 8 : 1);
     Z = KWayParams.Z;
+    omp_set_num_threads(KWayParams.threads);
+
+    // record used Z and threads
+    lastZ = Z;
+    last_threads = KWayParams.threads;
+
     Assert(numElementFit > 8 * Z);
-    numElementFit -=
-        divRoundUp(Z * 8 * (sizeof(WrappedT) + 2), sizeof(WrappedT));
-    // reserve space for 8 buckets of elements and marks
+    numElementFit -= reserved_space(Z, KWayParams.threads, sizeof(WrappedT)); // reserve space for 8 buckets of elements and marks for all threads
     batch = new WrappedT[numElementFit];
     numBucketFit = numElementFit / Z;
     numTotalBucket = KWayParams.totalBucket;
@@ -166,7 +171,7 @@ class ButterflySorter {
     #pragma omp parallel if(parallel && wayBucket > 1) // only parallelize if we have multiple loop iterations
     {
       Iterator KWayIts[8];
-      uint8_t* marks = new uint8_t[8 * Z];
+      uint8_t* marks = new uint8_t[way * Z];
       auto* temp = new WrappedT[way * Z]; // per thread mergesplit buffer
       
       #pragma omp for

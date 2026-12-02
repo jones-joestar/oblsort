@@ -8,6 +8,11 @@
 
 namespace EM::Algorithm {
 
+// how much space must be reserved for mergesplit
+static size_t reserved_space(size_t bucket_size, size_t threads, size_t elem_size) {
+  return divRoundUp(threads * (elem_size + 1) * bucket_size * 8, elem_size);
+}
+
 /// @brief add two numbers in log space
 static double addLogs(double logA, double logB) {
   double bigger = std::max(logA, logB);
@@ -347,6 +352,7 @@ struct KWayButterflyParams {
   std::vector<std::vector<uint64_t>> ways;  // ways of MergeSplit on each layer
   size_t Z;                                 // bucket size
   size_t totalBucket;                       // total number of buckets
+  size_t threads;  // max number of threads
 };
 
 struct DistriParams {
@@ -368,7 +374,8 @@ struct DistriParams {
 static KWayButterflyParams bestKWayButterflyParams(size_t N,
                                                    size_t M = 0x7000000 / 136,
                                                    int64_t b = 128,
-                                                   double target = -60) {
+                                                   double target = -60,
+                                                   size_t max_threads = 1) {
   double minCost = INFINITY;
   KWayButterflyParams optimalParams;
   const std::vector<uint64_t> choices = {2, 3, 4, 5, 6, 7, 8};
@@ -387,11 +394,31 @@ static KWayButterflyParams bestKWayButterflyParams(size_t N,
 #else
   static const double ioCostPerElement = 0.00061467;
 #endif
+  Assert(max_threads > 0);
+
   for (int i = 0; i < 7; ++i) {
     size_t logZ = 8 + i;
     size_t Z = 1UL << logZ;
-    size_t M0 = M - divRoundUp((b + 2) * Z * 8, b);
-    if (Z > N / 2 || 16 * Z > M0) {
+
+    size_t M0;
+    size_t used_threads;
+    // use the maximum number of threads possible
+    for (used_threads = max_threads; used_threads > 0; used_threads--) {
+      size_t res = reserved_space(Z, used_threads, b);
+      if (res > M) {
+        if (used_threads == 1) {
+          printf("Input size / memory size too small\n");
+          abort();
+        }
+        continue;
+      }
+
+      M0 = M - res;
+      if (M0 >= 16 * Z)
+        break;
+    }
+
+    if (Z > N / 2 || M0 < 16 * Z) {
       if (i == 0) {
         printf("Input size / memory size too small\n");
         abort();
@@ -422,6 +449,7 @@ static KWayButterflyParams bestKWayButterflyParams(size_t N,
       optimalParams = params;
       optimalParams.Z = Z;
       optimalParams.totalBucket = actualBucketCount;
+      optimalParams.threads = used_threads;
     }
   }
   return optimalParams;
