@@ -58,6 +58,46 @@ def plot(data, args):
     plt.show()
 
 
+def plot_speedup(data, args):
+    baseline = []
+    found_baseline = False
+
+    for benchmark in data:
+        if benchmark.algo_name == args.speedup:
+            baseline = benchmark
+            found_baseline = True
+            break
+
+    for benchmark in data:
+        if args.sort and "SHUFFLE" in benchmark.algo_name:
+            continue
+        
+        if args.shuffle and "SORT" in benchmark.algo_name:
+            continue
+
+        if not found_baseline or benchmark is baseline:
+            baseline = benchmark
+            found_baseline = True
+            continue
+
+        x = benchmark.element_size[0] if args.esize else benchmark.input_size[0]
+        y = np.median(baseline.time, axis=0) / np.median(benchmark.time, axis=0)
+        print("Max: " + str(np.max(y)) + ", Min: " + str(np.min(y)))
+        plt.plot(x, y, marker="o", markersize=3, label=benchmark.algo_name)
+
+    plt.title("Median speedup with " + baseline.algo_name + " as baseline")
+    plt.xlabel("Element size (bytes)" if args.esize else "Number of elements")
+    plt.ylabel("Speedup")
+    plt.xscale("log")
+    plt.grid(True, alpha=0.3)
+    plt.legend()
+    plt.tight_layout()
+    if args.png:
+        plt.savefig("plot.png", dpi=200)
+
+    plt.show()
+    return
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("directory", nargs="?", type=Path, default=Path("./"), help="Directory containing benchmark files")
@@ -66,6 +106,7 @@ def main():
     parser.add_argument("--sort", action="store_true", help="Only plot sorting algorithms")
     parser.add_argument("--swaps", action="store_true", help="Plot bytes swapped instead of running time")
     parser.add_argument("--png", action="store_true", help="Save plot as png")
+    parser.add_argument("--speedup", nargs="?", const="", metavar="ALGORITHM", help="Plot speedup against ALGORITHM")
     args = parser.parse_args()
 
     algo_benchmarks = {} # store benchmarks for each algorithm
@@ -82,7 +123,10 @@ def main():
         # read out measurements and store in benchmark object
         algo_benchmarks[name].add_values(np.loadtxt(file, unpack=True, ndmin=2), args.swaps)
 
-    plot(algo_benchmarks.values(), args)
+    if args.speedup is not None:
+        plot_speedup(algo_benchmarks.values(), args)
+    else:
+        plot(algo_benchmarks.values(), args)
     
 
 main()
