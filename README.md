@@ -1,17 +1,12 @@
-# Oblivious Sorting
-An implementation of external memory efficient, cpu instruction and memory access trace oblivious sorting algorithms.
+# Reproduction of Results and Parallelization of [Flexway O-Sort](https://dl.acm.org/doi/10.5555/3766078.3766466)
+This project is a fork of the [original repository](https://github.com/odslib/oblsort) by the authors of the paper. The aim was to reproduce the results presented in the paper and develop a multithreaded version of the algorithm.
 
 # Prerequisites
-Install cmake, ninja and intel sgx sdk, or use the cppbuilder docker image.
+Only docker is required. If you want to compile natively instead, install cmake, ninja and intel sgx sdk. 
 
 ## How to build the builder docker image
 ```bash
 docker build -t cppbuilder:latest ./tools/docker/cppbuilder
-```
-
-## How to enter the docker environment to run unit tests
-```bash
-docker run -it --rm -v $PWD:/builder -u $(id -u) cppbuilder
 ```
 
 ## How to enter the docker environment to run algorithms in enclave
@@ -19,42 +14,15 @@ docker run -it --rm -v $PWD:/builder -u $(id -u) cppbuilder
 docker run -v /tmp/sortbackend:/ssdmount --privileged -it --rm -v $PWD:/builder cppbuilder
 ```
 
-## How to run the unit tests
-```bash
-rm -rf build
-cmake -B build -G Ninja
-ninja -C build
-ninja -C build test
-```
-
-## How to run the unit tests in release mode
-
-```bash
-rm -rf build # Needed after the CC/CXX export or after changing the CMAKE_BUILD_TYPE
-export CC=/usr/bin/clang
-export CXX=/usr/bin/clang++
-cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-ninja -C build
-```
-
-## Build the sorting example enclave (hardware mode)
-```bash
-source /startsgxenv.sh
-cd applications/sorting
-make
-```
-
-## Build the sorting example enclave (simulation mode)
-```bash
-source /startsgxenv.sh
-cd applications/sorting
-make SGX_MODE=SIM
-```
-
-## Benchmark the SGX sorting algorithms
+# Benchmark the SGX sorting algorithms
 ```bash
 cd applications/sorting
 ./algo_runner.sh
+```
+If your machine doesn't support SGX, run in simulation mode:
+```bash
+cd applications/sorting
+SGX_MODE=SIM ./algo_runner.sh
 ```
 
 The runner builds the configured algorithms once, then runs six sweeps in
@@ -63,32 +31,8 @@ element count in every sweep. Progress is printed to the console, and timings
 are saved to `benchmark_output` at the repository root. Files ending in
 `_run1_warmup.out` record the warm-up. Use runs 2 through 6 for comparisons.
 
-Set `MIN_SIZE`, `MAX_SIZE`, `STEP_RATIO`, or `CORE_ID` in the environment to
-adjust the input sizes or CPU affinity. Pass `1` to also print timing rows to
-the console.
+Set `MIN_SIZE`, `MAX_SIZE`, `STEP_RATIO`, or `CORE_ID` in the environment or set the default values in `applications/sorting/algo_runner.sh` to adjust the input sizes or CPU affinity. You can also set the enclave size and element size. Pass `1` to also print timing rows to the console.
 
-## Folder structure high level details
-
-osort - C++ osort library code
-tests - C++ tests modules
-applications - Enclaves example of osort
-tools - tools used to generate graphs or test sets
-tools/docker - dockerfiles used for reproducible builds
-
-### OSort folder structure
-
-common - common c++ utilies, cpu abstractions, cryptography abstractions and tracing code
-external_memory - external memory abstraction and sorting algorithms
-external_memory/server - server abstraction for different external memory scenarios (sgx, file system, ram)
-
-
-### Profiling code
-
-1) Compile with ENABLE_PROFILING
-
-2) For the functions that need profiling, add PROFILE_F(); at as the first line of the function code. Additionally add the function name to trace_events.hxx
-
-3) Use PROFILER_SET(false); to disable profiling, use PROFILER_RESET() to write the profile to the log file (see profiling related functions in profiling_test to confirm).
-
-4) Use any of the tools in "Links to view flamegraph files" above to look at the profiling, adjust uncached IO time based on the results of the benchmarks enclave (benchmark_sgx).
+## Benchmark results
+The benchmark results of the reproduction and the parallel version can be found on the `results` branch in `benchmark_output/`. They were run on an IBM cloud virtual server instance using the bx3dc-8x40 profile (SGX support, 8 cores, 40GB RAM). Use the `plot.py` script to plot results.
 
