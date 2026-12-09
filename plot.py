@@ -82,7 +82,7 @@ def plot_speedup(data, args):
 
         x = benchmark.element_size[0] if args.esize else benchmark.input_size[0]
         y = np.median(baseline.time, axis=0) / np.median(benchmark.time, axis=0)
-        print("Max: " + str(np.max(y)) + ", Min: " + str(np.min(y)))
+        print("Median: " + str(np.median(y)) + "Max: " + str(np.max(y)) + ", Min: " + str(np.min(y)))
         plt.plot(x, y, marker="o", markersize=3, label=benchmark.algo_name)
 
     plt.title("Median speedup with " + baseline.algo_name + " as baseline")
