@@ -17,6 +17,6 @@ tmux send-keys -t omp "mkdir -p /tmp/demo/applications && cp -r /builder/applica
 ```
 
 ```bash
-tmux send-keys -t seq "./demo_sequential.sh" C-m && \
-tmux send-keys -t omp "./demo_parallel.sh" C-m
+tmux send-keys -t seq "sleep 1 && ./demo_sequential.sh" C-m && \
+tmux send-keys -t omp "sleep 1 && ./demo_parallel.sh" C-m
 ```

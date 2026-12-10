@@ -9,12 +9,12 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 enclave_config=$(mktemp)
 trap 'rm -f -- "$enclave_config"' EXIT
-printf -v heap_size '%x' "$((4096 * 1000000))"
+printf -v heap_size '%x' "$((2048 * 1000000))"
 sed "s|<HeapMaxSize>[^<]*</HeapMaxSize>|<HeapMaxSize>0x${heap_size}</HeapMaxSize>|" \
     Enclave/Enclave.config.xml > "$enclave_config"
 
 make clean
 make SGX_MODE=SIM SGX_PRERELEASE=1 ELEMENT_SIZE=128 ALGO=KWAYBUTTERFLYOSORT \
     MIN_SIZE=1000000 MAX_SIZE=5159781 STEP_RATIO=1.2 IO_ROUND=1 DISK_IO=0 \
-    ENCLAVE_SIZE=4096 Enclave_Config_File="$enclave_config"
+    ENCLAVE_SIZE=2048 Enclave_Config_File="$enclave_config"
 taskset -c "${CORE_ID:-0-7}" stdbuf -oL ./sort.elf < /dev/null

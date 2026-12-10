@@ -125,12 +125,9 @@ void ecall_sort_perf() {
     ocall_measure_time(&currTime2);
     uint64_t timediff = currTime2 - currTime;
 
-    printf("%llu\t%u\t%llu.%09llu\t%llu\t%llu\t%llu\t%llu\n", static_cast<unsigned long long>(size),
-           static_cast<unsigned>(ELEMENT_SIZE),
+    printf("-------------------------------------\nInput Size\tTime    \tThreads\tZ\n%llu  \t%llu.%09llu\t%llu\t%llu\n\n", static_cast<unsigned long long>(size),
            static_cast<unsigned long long>(timediff / 1'000'000'000),
            static_cast<unsigned long long>(timediff % 1'000'000'000),
-           static_cast<unsigned long long>(EM::Backend::g_DefaultBackend->bytesRead.load()),
-           static_cast<unsigned long long>(EM::Backend::g_DefaultBackend->bytesWritten.load()),
            static_cast<unsigned long long>(EM::Algorithm::last_threads),
            static_cast<unsigned long long>(EM::Algorithm::lastZ));
   }
