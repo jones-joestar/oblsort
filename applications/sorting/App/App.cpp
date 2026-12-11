@@ -89,9 +89,8 @@ void ocall_print_string(const char *str) {
 
 void ocall_log_sort_start(const char *algorithm, uint64_t size,
                             uint64_t element_size) {
-  fprintf(stderr, "  %s: %llu elements (%llu bytes each)\n", algorithm,
-          static_cast<unsigned long long>(size),
-          static_cast<unsigned long long>(element_size));
+  fprintf(stderr, "  %s: %llu elements\n", algorithm,
+          static_cast<unsigned long long>(size));
 }
 
 void ocall_FAIL() {
